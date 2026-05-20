@@ -1,0 +1,814 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- 모바일 홈 화면 바로가기(PWA) 지원 설정 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="카시오 계산기">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <title>카시오 공학용 계산기 풀스크린</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (아이콘용) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 모바일 전체 화면 고정 및 스크롤 차단 */
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            margin: 0;
+            padding: 0;
+            background-color: #0f1215;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            touch-action: none; /* 브라우저 줌 및 스크롤 방지 */
+        }
+        .lcd-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .lcd-screen {
+            background-color: #9cb093; /* 클래식 카시오 LCD 특유의 카키-그레이 색감 */
+            box-shadow: inset 0px 4px 12px rgba(0, 0, 0, 0.6);
+            color: #141c11;
+            text-shadow: 1px 1px 0px rgba(255, 255, 255, 0.2);
+        }
+        /* 입체감 있는 명품 물리 키패드 스타일링 */
+        .btn-sci {
+            box-shadow: 0 4px 0 #121519, 0 6px 12px rgba(0, 0, 0, 0.55);
+            transition: all 0.05s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-sci:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #121519, 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+        .btn-num {
+            background: linear-gradient(180deg, #3d4550 0%, #292f37 100%);
+            color: #f8fafc;
+            border-top: 1px solid #4a5462;
+        }
+        .btn-num:active {
+            background: #20242b;
+        }
+        .btn-dark-ops {
+            background: linear-gradient(180deg, #24292f 0%, #171a1d 100%);
+            color: #cbd5e1;
+            border-top: 1px solid #333a43;
+        }
+        .btn-dark-ops:active {
+            background: #111416;
+        }
+        .btn-orange {
+            background: linear-gradient(180deg, #ea580c 0%, #b43c08 100%);
+            color: #ffffff;
+            border-top: 1px solid #f97316;
+        }
+        .btn-orange:active {
+            background: #9a3412;
+        }
+        /* 가로 스크롤바 가리기 */
+        .scrollbar-none::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-none {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="w-full h-full flex flex-col items-center justify-center bg-[#0f1215]">
+
+    <!-- 화면에 완벽하게 대응하는 반응형 메인 레이아웃 -->
+    <div class="w-full h-full max-w-md bg-[#181d22] flex flex-col justify-between p-4 pb-6 safe-bottom select-none">
+        
+        <!-- 상단 제조사 브랜딩 및 디자인 장치 -->
+        <div class="flex justify-between items-center px-2 py-1.5">
+            <div class="text-gray-400 font-bold tracking-widest text-sm italic">
+                CASIO <span class="text-[9px] text-gray-500 font-mono font-normal">CLASSWIZ STYLE</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- 태양광 전지판 그래픽 시뮬레이션 -->
+                <div class="w-16 h-5 bg-[#3a1d10] rounded border border-[#221109] flex justify-around p-0.5 shadow-inner">
+                    <div class="w-3.5 h-full bg-[#522511] opacity-90"></div>
+                    <div class="w-3.5 h-full bg-[#522511] opacity-90"></div>
+                    <div class="w-3.5 h-full bg-[#522511] opacity-90"></div>
+                </div>
+                <span class="text-[10px] text-gray-400 font-mono font-bold">fx-570ES PLUS</span>
+            </div>
+        </div>
+
+        <!-- LCD 화면 (화면 크기에 유동적으로 맞춰 확장되도록 최적화) -->
+        <div class="lcd-screen rounded-2xl p-4 flex flex-col justify-between h-[23vh] min-h-[140px] relative overflow-hidden select-none my-2">
+            <!-- 상태 바 인디케이터 -->
+            <div class="flex justify-between items-center text-[10px] lcd-font font-bold opacity-80 tracking-widest border-b border-[#809179] pb-1">
+                <div class="flex space-x-2">
+                    <span id="indicator-shift" class="hidden text-amber-950 bg-amber-200/50 px-1 rounded">S</span>
+                    <span id="indicator-alpha" class="hidden text-rose-950 bg-rose-200/50 px-1 rounded">A</span>
+                    <span id="indicator-m" class="hidden">M</span>
+                </div>
+                <div class="flex space-x-2">
+                    <span id="indicator-angle">DEG</span>
+                    <span>LINE</span>
+                </div>
+            </div>
+
+            <!-- 수식 입력 공간 -->
+            <div class="flex-1 flex items-center justify-start overflow-x-auto overflow-y-hidden py-1 whitespace-nowrap scrollbar-none" id="input-container">
+                <div id="lcd-input" class="lcd-font text-2xl md:text-3xl font-bold tracking-normal w-full text-left">0</div>
+            </div>
+
+            <!-- 연산 결과 공간 -->
+            <div class="flex justify-between items-end">
+                <span class="text-[9px] font-bold lcd-font text-gray-800" id="lcd-status">READY</span>
+                <div id="lcd-output" class="lcd-font text-3xl md:text-4xl font-bold text-right tracking-tight max-w-[85%] truncate">0</div>
+            </div>
+        </div>
+
+        <!-- 특수 보조 표시 알림판 -->
+        <div id="mode-status" class="text-center text-[10px] text-amber-400 font-semibold h-4 my-1 truncate"></div>
+
+        <!-- 버튼 그리드 영역 (가용 화면 전체를 가로지르는 풀 그리드 구성) -->
+        <div class="flex-1 flex flex-col justify-between space-y-2">
+            
+            <!-- 1열: 변환 기능 키 (SHIFT, ALPHA, 방향키, 각도 변환) -->
+            <div class="grid grid-cols-5 gap-2 flex-shrink-0">
+                <button onclick="toggleShift()" id="btn-shift" class="btn-sci bg-amber-600 hover:bg-amber-500 text-white rounded-xl py-2.5 text-xs font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-amber-200 leading-none mb-0.5">SHIFT</span>
+                    <span class="text-[10px]">S</span>
+                </button>
+                <button onclick="toggleAlpha()" id="btn-alpha" class="btn-sci bg-rose-700 hover:bg-rose-600 text-white rounded-xl py-2.5 text-xs font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-rose-300 leading-none mb-0.5">ALPHA</span>
+                    <span class="text-[10px]">A</span>
+                </button>
+                <button onclick="moveCursor('left')" class="btn-sci bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl py-2.5 flex items-center justify-center">
+                    <i class="fa-solid fa-caret-left text-xl"></i>
+                </button>
+                <button onclick="moveCursor('right')" class="btn-sci bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl py-2.5 flex items-center justify-center">
+                    <i class="fa-solid fa-caret-right text-xl"></i>
+                </button>
+                <button onclick="toggleAngleUnit()" class="btn-sci bg-[#282d35] hover:bg-gray-700 text-gray-300 rounded-xl py-2.5 text-xs font-bold flex flex-col items-center justify-center">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">D/R/G</span>
+                    <span class="text-[10px]">UNIT</span>
+                </button>
+            </div>
+
+            <!-- 2, 3열: 정밀 공용 수식 계산 키 세트 (높이 비율 최대 가속화) -->
+            <div class="grid grid-cols-6 gap-1.5 flex-1">
+                <!-- Row 1 -->
+                <button onclick="handleSciBtn('fraction')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">ab/c</span>
+                    <span class="text-[11px] font-mono">■/□</span>
+                </button>
+                <button onclick="handleSciBtn('sqrt')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">³√</span>
+                    <span class="text-[11px] font-mono">√</span>
+                </button>
+                <button onclick="handleSciBtn('square')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">x³</span>
+                    <span class="text-[11px] font-mono">x²</span>
+                </button>
+                <button onclick="handleSciBtn('power')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5"><sup>x</sup>√</span>
+                    <span class="text-[11px] font-mono">x<sup>■</sup></span>
+                </button>
+                <button onclick="handleSciBtn('log')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">10<sup>x</sup></span>
+                    <span class="text-[11px] font-mono">log</span>
+                </button>
+                <button onclick="handleSciBtn('ln')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">e<sup>x</sup></span>
+                    <span class="text-[11px] font-mono">ln</span>
+                </button>
+
+                <!-- Row 2 -->
+                <button onclick="handleSciBtn('negate')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">M-</span>
+                    <span class="text-[11px] font-mono">(-)</span>
+                </button>
+                <button onclick="handleSciBtn('dms')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">←</span>
+                    <span class="text-[11px] font-mono">° ' "</span>
+                </button>
+                <button onclick="handleSciBtn('inverse')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">x!</span>
+                    <span class="text-[11px] font-mono">x⁻¹</span>
+                </button>
+                <button onclick="handleSciBtn('sin')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span id="lbl-sin" class="text-[7px] text-amber-400 leading-none mb-0.5">sin⁻¹</span>
+                    <span class="text-[11px] font-mono">sin</span>
+                </button>
+                <button onclick="handleSciBtn('cos')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span id="lbl-cos" class="text-[7px] text-amber-400 leading-none mb-0.5">cos⁻¹</span>
+                    <span class="text-[11px] font-mono">cos</span>
+                </button>
+                <button onclick="handleSciBtn('tan')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span id="lbl-tan" class="text-[7px] text-amber-400 leading-none mb-0.5">tan⁻¹</span>
+                    <span class="text-[11px] font-mono">tan</span>
+                </button>
+
+                <!-- Row 3 -->
+                <button onclick="handleSciBtn('sto')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">STO</span>
+                    <span class="text-[11px] font-mono">RCL</span>
+                </button>
+                <button onclick="handleSciBtn('eng')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">←</span>
+                    <span class="text-[11px] font-mono">ENG</span>
+                </button>
+                <button onclick="handleSciBtn('(')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">%</span>
+                    <span class="text-[11px] font-mono">(</span>
+                </button>
+                <button onclick="handleSciBtn(')')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">,,</span>
+                    <span class="text-[11px] font-mono">)</span>
+                </button>
+                <button onclick="handleSciBtn('sd')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">a b/c</span>
+                    <span class="text-[11px] font-mono">S⇔D</span>
+                </button>
+                <button onclick="handleSciBtn('mplus')" class="btn-sci btn-dark-ops rounded-lg flex flex-col items-center justify-center py-2">
+                    <span class="text-[7px] text-amber-400 leading-none mb-0.5">M-</span>
+                    <span class="text-[11px] font-mono">M+</span>
+                </button>
+            </div>
+
+            <!-- 4열: 핵심 숫자 패드 및 사칙연산 (터치 면적 대폭 강화) -->
+            <div class="grid grid-cols-5 gap-2.5 flex-[1.6]">
+                <!-- Row 1 -->
+                <button onclick="pressNum('7')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">7</button>
+                <button onclick="pressNum('8')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">8</button>
+                <button onclick="pressNum('9')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">9</button>
+                <button onclick="pressDelete()" class="btn-sci btn-orange rounded-2xl text-sm font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-orange-200 leading-none mb-0.5">INS</span>
+                    <span>DEL</span>
+                </button>
+                <button onclick="pressClearAll()" class="btn-sci btn-orange rounded-2xl text-sm font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-orange-200 leading-none mb-0.5">OFF</span>
+                    <span>AC</span>
+                </button>
+
+                <!-- Row 2 -->
+                <button onclick="pressNum('4')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">4</button>
+                <button onclick="pressNum('5')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">5</button>
+                <button onclick="pressNum('6')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">6</button>
+                <button onclick="pressOp('*')" class="btn-sci bg-[#313841] hover:bg-[#434b56] text-white rounded-2xl text-2xl font-bold flex items-center justify-center">×</button>
+                <button onclick="pressOp('/')" class="btn-sci bg-[#313841] hover:bg-[#434b56] text-white rounded-2xl text-2xl font-bold flex items-center justify-center">÷</button>
+
+                <!-- Row 3 -->
+                <button onclick="pressNum('1')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">1</button>
+                <button onclick="pressNum('2')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">2</button>
+                <button onclick="pressNum('3')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">3</button>
+                <button onclick="pressOp('+')" class="btn-sci bg-[#313841] hover:bg-[#434b56] text-white rounded-2xl text-2xl font-bold flex items-center justify-center">+</button>
+                <button onclick="pressOp('-')" class="btn-sci bg-[#313841] hover:bg-[#434b56] text-white rounded-2xl text-2xl font-bold flex items-center justify-center">-</button>
+
+                <!-- Row 4 -->
+                <button onclick="pressNum('0')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">0</button>
+                <button onclick="pressNum('.')" class="btn-sci btn-num rounded-2xl text-2xl font-bold flex items-center justify-center">.</button>
+                <button onclick="handleSciBtn('exp')" class="btn-sci btn-num rounded-2xl text-xs font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-gray-400">π</span>
+                    <span>×10<sup>x</sup></span>
+                </button>
+                <button onclick="pressAns()" class="btn-sci btn-num rounded-2xl text-xs font-bold flex flex-col items-center justify-center">
+                    <span class="text-[8px] text-gray-400">DRG</span>
+                    <span>Ans</span>
+                </button>
+                <button onclick="calculate()" class="btn-sci bg-[#e2e8f0] hover:bg-[#cbd5e1] text-slate-900 rounded-2xl text-2xl font-bold flex items-center justify-center">=</button>
+            </div>
+        </div>
+
+        <!-- 바탕화면 설치 지원 도구 영역 -->
+        <div class="mt-4 border-t border-gray-800 pt-3 flex flex-col items-center justify-center">
+            <button onclick="downloadShortcut()" class="bg-[#10b981] hover:bg-[#059669] text-white font-bold text-xs py-2 px-4 rounded-xl shadow-md flex items-center transition-all">
+                <i class="fa-solid fa-download mr-2"></i> 바탕화면 바로가기 파일 다운로드
+            </button>
+            <p class="text-[9px] text-gray-500 mt-1.5 text-center leading-relaxed">
+                다운로드한 <b class="text-gray-400">Calculator.url</b> 파일을 PC 바탕화면에 끌어다 놓으면 언제든지 즉시 실행할 수 있습니다.
+            </p>
+        </div>
+    </div>
+
+    <!-- JavaScript 로직 -->
+    <script>
+        let displayValue = '0'; 
+        let lastAnswer = 0;     
+        let memoryValue = 0;    
+        
+        let isShiftActive = false;
+        let isAlphaActive = false;
+        let angleUnit = 'DEG'; 
+        let displayMode = 'DEC';
+
+        // PC/노트북 바탕화면용 바로가기(.url) 생성 기능
+        function downloadShortcut() {
+            // 현재 실행 중인 호스트 주소 확보, 로컬일 시 현재 HTML 파일로 연결되도록 구성
+            const currentUrl = window.location.href;
+            
+            // 인터넷 바로가기 규격 파일 구조 설계
+            const fileContent = `[InternetShortcut]\r\nURL=${currentUrl}\r\nIconIndex=0\r\n`;
+            const blob = new Blob([fileContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = '공학용계산기 바로가기.url';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showTempStatus("바탕화면 파일 다운로드됨!");
+        }
+
+        // 키보드 연동 이벤트 바인딩
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            if (/[0-9.]/.test(key)) {
+                pressNum(key);
+            } else if (['+', '-', '*', '/'].includes(key)) {
+                pressOp(key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Backspace') {
+                pressDelete();
+            } else if (key === 'Escape') {
+                pressClearAll();
+            }
+        });
+
+        // 디스플레이 화면 업데이트
+        function updateDisplay() {
+            const lcdInput = document.getElementById('lcd-input');
+            const lcdOutput = document.getElementById('lcd-output');
+            
+            let formattedDisplay = displayValue
+                .replace(/\*/g, '×')
+                .replace(/\//g, '÷')
+                .replace(/Math\.PI/g, 'π')
+                .replace(/Math\.E/g, 'e')
+                .replace(/sqrt\(/g, '√(')
+                .replace(/power\(/g, '^(');
+
+            if (formattedDisplay === '') {
+                lcdInput.textContent = '0';
+            } else {
+                lcdInput.textContent = formattedDisplay;
+            }
+
+            document.getElementById('indicator-shift').style.display = isShiftActive ? 'inline' : 'none';
+            document.getElementById('indicator-alpha').style.display = isAlphaActive ? 'inline' : 'none';
+            document.getElementById('indicator-m').style.display = memoryValue !== 0 ? 'inline' : 'none';
+            document.getElementById('indicator-angle').textContent = angleUnit;
+
+            const inputContainer = document.getElementById('input-container');
+            inputContainer.scrollLeft = inputContainer.scrollWidth;
+        }
+
+        function pressNum(num) {
+            if (displayValue === '0' && num !== '.') {
+                displayValue = num;
+            } else {
+                if (num === '.') {
+                    const lastToken = displayValue.split(/[\+\-\*\/()]/).pop();
+                    if (lastToken.includes('.')) return;
+                }
+                displayValue += num;
+            }
+            updateDisplay();
+        }
+
+        function pressOp(op) {
+            if (displayValue === '0' && op === '-') {
+                displayValue = '-';
+            } else {
+                const lastChar = displayValue.slice(-1);
+                if (['+', '-', '*', '/'].includes(lastChar)) {
+                    displayValue = displayValue.slice(0, -1) + op;
+                } else {
+                    displayValue += op;
+                }
+            }
+            updateDisplay();
+        }
+
+        function pressDelete() {
+            if (displayValue.length > 1) {
+                const matchPatterns = [/sin\($/, /cos\($/, /tan\($/, /log\($/, /ln\($/, /sqrt\($/];
+                let matched = false;
+                for (let pattern of matchPatterns) {
+                    if (pattern.test(displayValue)) {
+                        displayValue = displayValue.replace(pattern, '');
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) {
+                    displayValue = displayValue.slice(0, -1);
+                }
+            } else {
+                displayValue = '0';
+            }
+            updateDisplay();
+        }
+
+        function pressClearAll() {
+            if (isShiftActive) {
+                displayValue = '0';
+                lastAnswer = 0;
+                memoryValue = 0;
+                angleUnit = 'DEG';
+                displayMode = 'DEC';
+                showTempStatus("ALL RESET");
+                isShiftActive = false;
+            } else {
+                displayValue = '0';
+                document.getElementById('lcd-output').textContent = '0';
+                document.getElementById('lcd-status').textContent = 'READY';
+            }
+            updateDisplay();
+        }
+
+        function toggleShift() {
+            isShiftActive = !isShiftActive;
+            isAlphaActive = false;
+            
+            const modeStatus = document.getElementById('mode-status');
+            if (isShiftActive) {
+                modeStatus.textContent = "SHIFT ACTIVE - Yellow commands unlocked";
+                document.getElementById('lbl-sin').textContent = "sin⁻¹";
+                document.getElementById('lbl-cos').textContent = "cos⁻¹";
+                document.getElementById('lbl-tan').textContent = "tan⁻¹";
+            } else {
+                modeStatus.textContent = "";
+            }
+            updateDisplay();
+        }
+
+        function toggleAlpha() {
+            isAlphaActive = !isAlphaActive;
+            isShiftActive = false;
+            
+            const modeStatus = document.getElementById('mode-status');
+            if (isAlphaActive) {
+                modeStatus.textContent = "ALPHA ACTIVE - Red variables unlocked";
+            } else {
+                modeStatus.textContent = "";
+            }
+            updateDisplay();
+        }
+
+        function toggleAngleUnit() {
+            if (angleUnit === 'DEG') {
+                angleUnit = 'RAD';
+            } else if (angleUnit === 'RAD') {
+                angleUnit = 'GRAD';
+            } else {
+                angleUnit = 'DEG';
+            }
+            showTempStatus(`ANGLE: ${angleUnit}`);
+            updateDisplay();
+        }
+
+        function pressAns() {
+            if (displayValue === '0') {
+                displayValue = 'Ans';
+            } else {
+                displayValue += 'Ans';
+            }
+            updateDisplay();
+        }
+
+        function handleSciBtn(type) {
+            const statusEl = document.getElementById('mode-status');
+            
+            if (isShiftActive) {
+                isShiftActive = false;
+                statusEl.textContent = "";
+                switch (type) {
+                    case 'sin':
+                        insertSciFunc('asin(');
+                        return;
+                    case 'cos':
+                        insertSciFunc('acos(');
+                        return;
+                    case 'tan':
+                        insertSciFunc('atan(');
+                        return;
+                    case 'exp': 
+                        insertSciFunc('Math.PI');
+                        return;
+                    case 'sqrt': 
+                        insertSciFunc('cbrt(');
+                        return;
+                    case 'square': 
+                        displayValue += '^3';
+                        updateDisplay();
+                        return;
+                    case 'log': 
+                        insertSciFunc('10^(');
+                        return;
+                    case 'ln': 
+                        insertSciFunc('Math.E^(');
+                        return;
+                    case 'fraction': 
+                        displayMode = displayMode === 'FRAC' ? 'DEC' : 'FRAC';
+                        calculate();
+                        return;
+                    default:
+                        break;
+                }
+            }
+
+            switch (type) {
+                case 'sin':
+                    insertSciFunc('sin(');
+                    break;
+                case 'cos':
+                    insertSciFunc('cos(');
+                    break;
+                case 'tan':
+                    insertSciFunc('tan(');
+                    break;
+                case 'sqrt':
+                    insertSciFunc('sqrt(');
+                    break;
+                case 'square':
+                    displayValue += '^2';
+                    break;
+                case 'power':
+                    displayValue += '^';
+                    break;
+                case 'log':
+                    insertSciFunc('log10(');
+                    break;
+                case 'ln':
+                    insertSciFunc('ln(');
+                    break;
+                case 'inverse':
+                    displayValue += '^-1';
+                    break;
+                case 'fraction':
+                    displayValue += '/'; 
+                    break;
+                case 'negate':
+                    if (displayValue === '0') {
+                        displayValue = '-';
+                    } else {
+                        displayValue += '-';
+                    }
+                    break;
+                case '(':
+                    insertSciFunc('(');
+                    break;
+                case ')':
+                    insertSciFunc(')');
+                    break;
+                case 'exp':
+                    displayValue += '*10^';
+                    break;
+                case 'mplus':
+                    try {
+                        let currentResult = evalProcessedFormula();
+                        memoryValue += currentResult;
+                        showTempStatus(`M+ (${memoryValue})`);
+                    } catch(err) {
+                        showTempStatus("SYNTAX ERROR");
+                    }
+                    break;
+                case 'sto':
+                    try {
+                        memoryValue = evalProcessedFormula();
+                        showTempStatus(`STO M = ${memoryValue}`);
+                    } catch(err) {
+                        showTempStatus("SYNTAX ERROR");
+                    }
+                    break;
+                case 'sd':
+                    toggleDecimalMode();
+                    break;
+                case 'dms':
+                    convertToDMS();
+                    break;
+                case 'eng':
+                    convertToENG();
+                    break;
+            }
+            updateDisplay();
+        }
+
+        function insertSciFunc(funcStr) {
+            if (displayValue === '0') {
+                displayValue = funcStr;
+            } else {
+                displayValue += funcStr;
+            }
+        }
+
+        function showTempStatus(msg) {
+            const statusEl = document.getElementById('lcd-status');
+            statusEl.textContent = msg;
+            setTimeout(() => {
+                statusEl.textContent = "READY";
+            }, 3000);
+        }
+
+        function getAngleFactor() {
+            if (angleUnit === 'DEG') {
+                return Math.PI / 180;
+            } else if (angleUnit === 'GRAD') {
+                return Math.PI / 200;
+            }
+            return 1;
+        }
+
+        function getInvAngleFactor() {
+            if (angleUnit === 'DEG') {
+                return 180 / Math.PI;
+            } else if (angleUnit === 'GRAD') {
+                return 200 / Math.PI;
+            }
+            return 1;
+        }
+
+        function evalProcessedFormula() {
+            let evalStr = displayValue;
+
+            evalStr = evalStr.replace(/Ans/g, `(${lastAnswer})`);
+            evalStr = evalStr.replace(/M/g, `(${memoryValue})`);
+
+            while (evalStr.includes('^')) {
+                evalStr = evalStr.replace(/([0-9.eE]+)\^([0-9.eE\-]+)/g, '($1**$2)');
+                evalStr = evalStr.replace(/\(([^()]+)\)\^([0-9.eE\-]+)/g, '($1**$2)');
+                evalStr = evalStr.replace(/([0-9.eE]+)\^\(([^()]+)\)/g, '($1**$2)');
+                evalStr = evalStr.replace(/\(([^()]+)\)\^\(([^()]+)\)/g, '($1**$2)');
+                
+                if (!evalStr.match(/\^/)) break;
+                evalStr = evalStr.replace(/\^/g, '**');
+            }
+
+            const f = getAngleFactor();
+            const invF = getInvAngleFactor();
+
+            evalStr = evalStr.replace(/sin\(/g, `Math.sin(${f}*`);
+            evalStr = evalStr.replace(/cos\(/g, `Math.cos(${f}*`);
+            evalStr = evalStr.replace(/tan\(/g, `Math.tan(${f}*`);
+
+            evalStr = evalStr.replace(/asin\(/g, `${invF}*Math.asin(`);
+            evalStr = evalStr.replace(/acos\(/g, `${invF}*Math.acos(`);
+            evalStr = evalStr.replace(/atan\(/g, `${invF}*Math.atan(`);
+
+            evalStr = evalStr.replace(/sqrt\(/g, 'Math.sqrt(');
+            evalStr = evalStr.replace(/cbrt\(/g, 'Math.cbrt(');
+            evalStr = evalStr.replace(/log10\(/g, 'Math.log10(');
+            evalStr = evalStr.replace(/ln\(/g, 'Math.log(');
+
+            let openBrackets = (evalStr.match(/\(/g) || []).length;
+            let closeBrackets = (evalStr.match(/\)/g) || []).length;
+            while (openBrackets > closeBrackets) {
+                evalStr += ')';
+                closeBrackets++;
+            }
+
+            if (/[a-zA-Z]/.test(evalStr.replace(/Math\.[a-zA-Z0-9]+/g, ''))) {
+                const allowedWords = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sqrt', 'cbrt', 'log10', 'log', 'PI', 'E'];
+                let testStr = evalStr;
+                allowedWords.forEach(w => {
+                    const reg = new RegExp('Math\\.' + w, 'g');
+                    testStr = testStr.replace(reg, '');
+                });
+                if (/[a-zA-Z]/.test(testStr)) {
+                    throw new Error("Invalid character");
+                }
+            }
+
+            if (evalStr.trim() === '') return 0;
+
+            let result = Function(`"use strict"; return (${evalStr})`)();
+            return result;
+        }
+
+        function formatResult(num) {
+            if (isNaN(num)) return 'NaN';
+            if (!isFinite(num)) return 'Infinity';
+            
+            let resultStr = num.toString();
+            if (resultStr.includes('.') && resultStr.length > 12) {
+                return Number(num.toFixed(10)).toString();
+            }
+            return resultStr;
+        }
+
+        function calculate() {
+            try {
+                let rawResult = evalProcessedFormula();
+                lastAnswer = rawResult;
+                
+                if (displayMode === 'FRAC' && !isNaN(rawResult) && rawResult % 1 !== 0) {
+                    document.getElementById('lcd-output').textContent = convertToFraction(rawResult);
+                    document.getElementById('lcd-status').textContent = "FRAC MODE";
+                } else {
+                    document.getElementById('lcd-output').textContent = formatResult(rawResult);
+                    document.getElementById('lcd-status').textContent = "SOLVED";
+                }
+
+            } catch (error) {
+                document.getElementById('lcd-output').textContent = 'Syntax ERROR';
+                document.getElementById('lcd-status').textContent = 'ERROR';
+            }
+        }
+
+        function convertToFraction(val) {
+            const tolerance = 1.0e-9;
+            let h1 = 1, h2 = 0, k1 = 0, k2 = 1;
+            let b = val;
+            do {
+                let a = Math.floor(b);
+                let aux = h1; h1 = a * h1 + h2; h2 = aux;
+                aux = k1; k1 = a * k1 + k2; k2 = aux;
+                b = 1 / (b - a);
+            } while (Math.abs(val - h1 / k1) > val * tolerance);
+
+            if (k1 > 10000) {
+                return formatResult(val);
+            }
+            return `${h1} ˩ ${k1}`;
+        }
+
+        function toggleDecimalMode() {
+            const outputEl = document.getElementById('lcd-output');
+            let currentVal = parseFloat(outputEl.textContent.replace(/ ˩ /g, '/'));
+            
+            if (isNaN(currentVal)) {
+                currentVal = lastAnswer;
+            }
+
+            if (displayMode === 'DEC') {
+                displayMode = 'FRAC';
+                outputEl.textContent = convertToFraction(currentVal);
+                showTempStatus("FORMAT: FRACTION");
+            } else {
+                displayMode = 'DEC';
+                outputEl.textContent = formatResult(currentVal);
+                showTempStatus("FORMAT: DECIMAL");
+            }
+        }
+
+        function convertToDMS() {
+            const outputEl = document.getElementById('lcd-output');
+            let val = parseFloat(outputEl.textContent);
+            if (isNaN(val)) val = lastAnswer;
+
+            let absVal = Math.abs(val);
+            let degrees = Math.floor(absVal);
+            let minutesDecimal = (absVal - degrees) * 60;
+            let minutes = Math.floor(minutesDecimal);
+            let seconds = Math.round((minutesDecimal - minutes) * 60);
+
+            if (seconds === 60) {
+                minutes++;
+                seconds = 0;
+            }
+            if (minutes === 60) {
+                degrees++;
+                minutes = 0;
+            }
+
+            let sign = val < 0 ? '-' : '';
+            outputEl.textContent = `${sign}${degrees}°${minutes}'${seconds}"`;
+            showTempStatus("FORMAT: DMS");
+        }
+
+        function convertToENG() {
+            const outputEl = document.getElementById('lcd-output');
+            let val = parseFloat(outputEl.textContent);
+            if (isNaN(val)) val = lastAnswer;
+
+            if (val === 0) {
+                outputEl.textContent = "0.000 × 10⁰";
+                return;
+            }
+
+            let exponent = Math.floor(Math.log10(Math.abs(val)) / 3) * 3;
+            let mantissa = val / Math.pow(10, exponent);
+
+            outputEl.textContent = `${mantissa.toFixed(3)}×10^(${exponent})`;
+            showTempStatus("FORMAT: ENG");
+        }
+
+        function moveCursor(direction) {
+            showTempStatus(`CUR: ${direction.toUpperCase()}`);
+        }
+    </script>
+</body>
+</html>
+
+```
